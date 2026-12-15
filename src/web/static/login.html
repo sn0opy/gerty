@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gerty · log in</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="login">
+  <form id="login">
+    <div class="brand">
+      <span class="icon" data-icon="gerty" aria-hidden="true"></span>
+      <div>gerty<small>Log in to manage this network</small></div>
+    </div>
+    <label class="field">
+      <span class="label">User</span>
+      <input name="user" autocomplete="username" autocapitalize="none" spellcheck="false" value="admin" required>
+    </label>
+    <label class="field">
+      <span class="label">Password</span>
+      <input name="password" type="password" autocomplete="current-password" required autofocus>
+    </label>
+    <p id="login-error" class="bad" role="alert" hidden></p>
+    <button type="submit">Log in</button>
+  </form>
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>

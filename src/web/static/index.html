@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gerty</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <span class="icon" data-icon="gerty" aria-hidden="true"></span>
+      <div>gerty<small id="node"></small></div>
+    </div>
+    <button id="menu" type="button" class="secondary" aria-label="Menu" aria-expanded="false"><span class="icon" data-icon="menu" aria-hidden="true"></span></button>
+    <nav>
+      <a data-tab="dns" href="/dns" class="active"><span class="icon" data-icon="globe" aria-hidden="true"></span>DNS</a>
+      <a data-tab="filters" href="/filters"><span class="icon" data-icon="shield" aria-hidden="true"></span>Filters</a>
+      <a data-tab="leases" href="/leases"><span class="icon" data-icon="network" aria-hidden="true"></span>Leases</a>
+      <a data-tab="devices" href="/devices"><span class="icon" data-icon="monitor-smartphone" aria-hidden="true"></span>Devices</a>
+      <a data-tab="reservations" href="/reservations"><span class="icon" data-icon="bookmark" aria-hidden="true"></span>Reservations</a>
+      <a data-tab="notifications" href="/notifications"><span class="icon" data-icon="bell" aria-hidden="true"></span>Notifications</a>
+      <a data-tab="cluster" href="/cluster"><span class="icon" data-icon="server" aria-hidden="true"></span>Cluster</a>
+      <a data-tab="settings" href="/settings"><span class="icon" data-icon="settings" aria-hidden="true"></span>Settings</a>
+      <a data-tab="time" href="/time"><span class="icon" data-icon="clock" aria-hidden="true"></span>Time</a>
+    </nav>
+    <div class="side">
+      <div class="side-head">Cluster</div>
+      <div id="peers" class="side-list"></div>
+    </div>
+    <div class="side">
+      <div class="side-head">This node</div>
+      <div id="badges" class="side-list"></div>
+    </div>
+    <div class="side logout">
+      <button id="logout" type="button" class="secondary"><span class="icon" data-icon="log-out" aria-hidden="true"></span>Log out</button>
+    </div>
+  </aside>
+
+  <main>
+    <div id="alerts" hidden></div>
+    <section id="tab-leases" hidden>
+      <div class="title"><h1>Leases</h1></div>
+      <div class="toolbar">
+        <input id="lease-filter" type="search" placeholder="Filter by IP, MAC or hostname">
+        <label class="check"><input id="lease-all" type="checkbox"> show expired</label>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>IP</th><th>MAC</th><th>Hostname</th><th>State</th><th>Expires</th><th></th></tr></thead>
+          <tbody id="lease-rows"></tbody>
+        </table>
+      </div>
+      <p id="lease-empty" class="hint empty" hidden>No leases to show.</p>
+    </section>
+
+    <section id="tab-devices" hidden>
+      <div class="title"><h1>Devices</h1></div>
+      <div class="toolbar">
+        <input id="device-filter" type="search" placeholder="Filter by name, vendor, IP or MAC">
+        <label class="check"><input id="device-offline" type="checkbox" checked> show offline</label>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Name</th><th>Vendor</th><th>IP</th><th>MAC</th><th>First seen</th><th>Last seen</th></tr></thead>
+          <tbody id="device-rows"></tbody>
+        </table>
+      </div>
+      <p id="device-empty" class="hint empty" hidden>No devices to show.</p>
+      <p class="hint">Every device that ever got an address. Phones and laptops with private Wi-Fi addresses show up again whenever they make up a new one. <span id="vendor-status"></span></p>
+    </section>
+
+    <section id="tab-reservations" hidden>
+      <div class="title"><h1>Reservations</h1></div>
+      <div class="panel">
+        <div class="panel-head"><h2><span class="icon" data-icon="bookmark-plus" aria-hidden="true"></span>Add or change</h2></div>
+        <div id="res-editor"></div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>IP</th><th>MAC</th><th>Hostname</th><th>Comment</th><th></th></tr></thead>
+          <tbody id="res-rows"></tbody>
+        </table>
+      </div>
+      <p id="res-empty" class="hint empty" hidden>No reservations yet.</p>
+    </section>
+
+    <section id="tab-dns">
+      <div class="title"><h1>DNS</h1><div id="protection" class="blocking"></div></div>
+      <div id="dns-tiles" class="tiles"></div>
+      <div class="panel">
+        <div class="panel-head"><h2><span class="icon" data-icon="chart-column" aria-hidden="true"></span>Queries per hour</h2></div>
+        <div id="dns-chart"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2><span class="icon" data-icon="server" aria-hidden="true"></span>Upstreams</h2><span id="cache-status" class="muted"></span></div>
+        <div id="upstreams"></div>
+      </div>
+      <div class="tops">
+        <div class="panel"><div class="panel-head"><h2><span class="icon" data-icon="globe" aria-hidden="true"></span>Top domains</h2></div><div id="top-domains"></div></div>
+        <div class="panel"><div class="panel-head"><h2><span class="icon" data-icon="ban" aria-hidden="true"></span>Top blocked</h2></div><div id="top-blocked"></div></div>
+        <div class="panel"><div class="panel-head"><h2><span class="icon" data-icon="monitor-smartphone" aria-hidden="true"></span>Top clients</h2></div><div id="top-clients"></div></div>
+      </div>
+      <p class="hint">Statistics cover this node only and are kept in memory; they reset when the service restarts.</p>
+    </section>
+
+    <section id="tab-filters" hidden>
+      <div class="title"><h1>Filters</h1></div>
+      <form id="check-form" class="check">
+        <input id="check-name" type="search" placeholder="Check a domain, e.g. ads.example.com" spellcheck="false">
+        <button type="submit" class="secondary"><span class="icon" data-icon="search" aria-hidden="true"></span>Check</button>
+        <span id="check-result"></span>
+      </form>
+      <div class="editor stack"></div>
+      <div class="savebar" hidden>
+        <span class="state"></span>
+        <button class="secondary discard"><span class="icon" data-icon="undo-2" aria-hidden="true"></span>Discard</button>
+        <button class="save"><span class="icon" data-icon="save" aria-hidden="true"></span>Save &amp; sync</button>
+      </div>
+    </section>
+
+    <section id="tab-notifications" hidden>
+      <div class="title"><h1>Notifications</h1></div>
+      <div class="editor stack"></div>
+      <div class="savebar" hidden>
+        <span class="state"></span>
+        <button class="secondary discard"><span class="icon" data-icon="undo-2" aria-hidden="true"></span>Discard</button>
+        <button class="save"><span class="icon" data-icon="save" aria-hidden="true"></span>Save &amp; sync</button>
+      </div>
+    </section>
+
+    <section id="tab-cluster" hidden>
+      <div class="title"><h1>Cluster</h1></div>
+      <div class="panel">
+        <div class="panel-head"><h2><span class="icon" data-icon="server" aria-hidden="true"></span>Nodes</h2></div>
+        <div id="cluster-nodes"></div>
+      </div>
+      <div id="node-settings" class="stack"></div>
+      <div class="savebar" hidden>
+        <span class="state">Unsaved changes on this node, not synced to the others</span>
+        <button class="secondary discard"><span class="icon" data-icon="undo-2" aria-hidden="true"></span>Discard</button>
+        <button class="save"><span class="icon" data-icon="save" aria-hidden="true"></span>Save for this node</button>
+      </div>
+    </section>
+
+    <section id="tab-settings" hidden>
+      <div class="title"><h1>Settings</h1></div>
+      <div class="editor stack"></div>
+      <div class="savebar" hidden>
+        <span class="state"></span>
+        <button class="secondary discard"><span class="icon" data-icon="undo-2" aria-hidden="true"></span>Discard</button>
+        <button class="save"><span class="icon" data-icon="save" aria-hidden="true"></span>Save &amp; sync</button>
+      </div>
+      <details id="toml" class="panel">
+        <summary><span class="icon" data-icon="file-code" aria-hidden="true"></span>Edit as TOML <span class="muted">(includes reservations)</span></summary>
+        <textarea id="config-text" spellcheck="false"></textarea>
+        <div class="toolbar">
+          <button id="config-save"><span class="icon" data-icon="save" aria-hidden="true"></span>Save TOML &amp; sync</button>
+          <button id="config-reload" class="secondary"><span class="icon" data-icon="rotate-ccw" aria-hidden="true"></span>Reload</button>
+        </div>
+      </details>
+    </section>
+
+    <section id="tab-time" hidden>
+      <div class="title"><h1>Time</h1></div>
+      <div class="panel">
+        <div class="panel-head"><h2><span class="icon" data-icon="clock" aria-hidden="true"></span>Time sync</h2></div>
+        <dl id="ntp"></dl>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2><span class="icon" data-icon="server" aria-hidden="true"></span>Sources</h2></div>
+        <div id="ntp-sources"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" hidden></div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

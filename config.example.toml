@@ -1,0 +1,140 @@
+# gerty configuration
+#
+# [node] is local to this machine and never replicated.
+# Everything else ([meta], [admin], [dhcp], [dns], [ntp], [filtering], [notifications],
+# [metrics]) is shared: changes made in the web UI or in this file on any node are written
+# here and pushed to all peers.
+#
+# Another node only needs the same peer secret (or GERTY_PEER_SECRET); it finds
+# this node on the local network and takes everything else from it.
+
+[node]
+# Defaults to the host name.
+name = "dhcp1"
+# "primary" serves DHCP whenever it is up. A "standby" (the default) only serves DHCP
+# while no primary peer has answered for `failover_secs`.
+role = "primary"
+# DHCP listens on every interface with an address in one of the subnets below.
+# Name them to restrict that; [] disables DHCP on this node.
+# interfaces = ["eth0"]
+# Same value on every node; signs peer traffic and makes the certificates nodes trust each
+# other by. Nodes with the same secret find each other on the local network.
+# At least 16 characters, e.g. from `openssl rand -hex 32`. GERTY_PEER_SECRET overrides it.
+# peer_secret = ""
+# Multicast beacons on udp/8067 (239.255.80.67) to find the other nodes.
+discovery = true
+# Only needed when discovery cannot reach a node, e.g. behind a router. One is enough;
+# it passes on the rest. GERTY_PEERS (comma separated) adds more.
+peers = []
+# HTTPS for the web UI, the API and the peers; plain HTTP is redirected.
+web_listen = "0.0.0.0:8067"
+# A certificate of your own for browsers and scrapers, instead of the generated one.
+# Changing the paths takes a restart; renewed files at the same paths are picked
+# up within a minute.
+# tls_cert = "/etc/gerty/fullchain.pem"
+# tls_key = "/etc/gerty/privkey.pem"
+dns_listen = ["0.0.0.0:53"]
+ntp_listen = ["0.0.0.0:123"]
+state_dir = "/var/lib/gerty"
+heartbeat_secs = 2
+failover_secs = 10
+
+[meta]
+revision = 0
+updated_at = 0
+updated_by = ""
+
+# Web UI login, the same on every node. A plain password is replaced by its hash on startup.
+[admin]
+user = "admin"
+password = ""
+
+[dhcp]
+lease_secs = 3600
+
+[[dhcp.subnets]]
+cidr = "192.168.1.0/24"
+pool_start = "192.168.1.100"
+pool_end = "192.168.1.199"
+routers = ["192.168.1.1"]
+# List both nodes so clients keep working when one of them is down.
+dns_servers = ["192.168.1.2", "192.168.1.3"]
+ntp_servers = ["192.168.1.2", "192.168.1.3"]
+
+[[dhcp.reservations]]
+mac = "aa:bb:cc:dd:ee:01"
+ip = "192.168.1.10"
+hostname = "nas"
+comment = "Synology in the basement"
+
+[dns]
+domain = "lan"
+ttl = 60
+# Queries outside the local zones are forwarded here. Empty = refuse them.
+# Plain "9.9.9.9", "tcp://9.9.9.9", DNS-over-TLS "tls://dns.quad9.net" or
+# DNS-over-HTTPS "https://cloudflare-dns.com/dns-query".
+upstreams = ["tls://one.one.one.one", "tls://dns.quad9.net"]
+# Who answers: "fastest", "round_robin", "in_order" (the first that works) or
+# "parallel" (all at once, first answer wins). Also used for forwarded domains.
+upstream_strategy = "fastest"
+# Plain DNS servers that look up the hostnames of encrypted upstreams.
+bootstrap = ["9.9.9.10", "149.112.112.10"]
+# Response cache per node; 0 disables it.
+cache_size_mib = 4
+
+# Domains and their subdomains resolved by other servers, e.g. the router's local names.
+# The most specific domain wins.
+# [[dns.forwards]]
+# domain = "fritz.box"
+# upstreams = ["192.168.178.1"]
+
+[ntp]
+upstreams = ["time.cloudflare.com"]
+# Each pool contributes up to four of the servers its name resolves to.
+pools = ["pool.ntp.org"]
+# Polling starts at poll_secs and slows down to max_poll_secs while the time is stable.
+poll_secs = 64
+max_poll_secs = 1024
+
+# Ad and tracker blocking for clients that use this resolver. Replicated to all peers.
+[filtering]
+enabled = true
+# "null_ip" answers 0.0.0.0 / ::, "nx_domain" answers NXDOMAIN.
+blocking_mode = "null_ip"
+# How long clients may cache blocked answers.
+blocked_ttl = 10
+update_hours = 24
+# A bare name also covers its subdomains; *.name covers only the subdomains.
+allowlist = []
+blocklist = []
+
+[[filtering.lists]]
+name = "AdGuard DNS filter"
+url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt"
+
+# Exact names win over wildcards. The answer may be an IPv4/IPv6 address or a CNAME target.
+[[filtering.rewrites]]
+domain = "*.home.example"
+answer = "192.168.1.10"
+
+# Push messages about what a node notices, through every enabled service.
+[notifications]
+events = ["new_device", "failover", "peer", "pool_exhausted", "address_conflict", "login_blocked"]
+
+[notifications.ntfy]
+enabled = false
+server = "https://ntfy.sh"
+# Anyone who knows the topic can read it, so make it hard to guess.
+topic = ""
+
+[notifications.pushover]
+enabled = false
+app_token = ""
+user_key = ""
+
+# Prometheus metrics at /metrics on every node, read with `Authorization: Bearer <token>`
+# or the admin login.
+[metrics]
+enabled = false
+# At least 16 characters, e.g. from `openssl rand -hex 32`. Replaced by its hash on startup.
+token = ""

@@ -1,0 +1,45 @@
+[Unit]
+Description=gerty HA DHCP/DNS/NTP server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=gerty
+Group=gerty
+ExecStart=/usr/local/bin/gerty -c /etc/gerty/config.toml
+Restart=always
+RestartSec=2
+# Set the peer secret here or in a drop-in instead of the config file:
+#Environment=GERTY_PEER_SECRET=...
+UMask=0077
+LimitNOFILE=65536
+
+AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/gerty /var/lib/gerty
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+# Netlink is how the interface addresses are read.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target
