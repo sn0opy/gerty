@@ -2,7 +2,9 @@ use std::net::{Ipv4Addr, SocketAddr};
 
 use dhcproto::v4::{DhcpOption, DhcpOptions, Message, MessageType, Opcode, OptionCode};
 
-use crate::config::{Config, Subnet};
+use super::servers::{Cluster, Service};
+use crate::config::{Config, Servers, Subnet};
+use crate::ha::HaState;
 
 pub const SERVER_PORT: u16 = 67;
 pub const CLIENT_PORT: u16 = 68;
@@ -16,6 +18,7 @@ pub struct ReplyContext<'a> {
     pub config: &'a Config,
     pub subnet: &'a Subnet,
     pub server_ip: Ipv4Addr,
+    pub ha: &'a HaState,
 }
 
 pub struct Grant<'a> {
@@ -103,17 +106,19 @@ fn insert_lease_options(opts: &mut DhcpOptions, grant: &Grant) {
 
 fn insert_network_options(opts: &mut DhcpOptions, ctx: &ReplyContext) {
     let subnet = ctx.subnet;
-    let node = &ctx.config.node;
     opts.insert(DhcpOption::SubnetMask(subnet.cidr.netmask()));
     opts.insert(DhcpOption::BroadcastAddr(subnet.cidr.broadcast()));
     if !subnet.routers.is_empty() {
         opts.insert(DhcpOption::Router(subnet.routers.clone()));
     }
-    let dns = configured_or_self(&subnet.dns_servers, node.dns_enabled(), ctx.server_ip);
+    let cluster = [&subnet.dns_servers, &subnet.ntp_servers]
+        .contains(&&Servers::Cluster)
+        .then(|| Cluster::answered_by_self(&ctx.config.node, ctx.ha, ctx.server_ip));
+    let dns = servers(ctx, cluster.as_ref(), &subnet.dns_servers, Service::Dns);
     if !dns.is_empty() {
         opts.insert(DhcpOption::DomainNameServer(dns));
     }
-    let ntp = configured_or_self(&subnet.ntp_servers, node.ntp_enabled(), ctx.server_ip);
+    let ntp = servers(ctx, cluster.as_ref(), &subnet.ntp_servers, Service::Ntp);
     if !ntp.is_empty() {
         opts.insert(DhcpOption::NtpServers(ntp));
     }
@@ -124,15 +129,20 @@ fn insert_network_options(opts: &mut DhcpOptions, ctx: &ReplyContext) {
     opts.insert(DhcpOption::DomainName(domain.clone()));
 }
 
-fn configured_or_self(
-    configured: &[Ipv4Addr],
-    self_serves: bool,
-    server_ip: Ipv4Addr,
+fn servers(
+    ctx: &ReplyContext,
+    cluster: Option<&Cluster>,
+    configured: &Servers,
+    service: Service,
 ) -> Vec<Ipv4Addr> {
-    if !configured.is_empty() {
-        configured.to_vec()
-    } else if self_serves {
-        vec![server_ip]
+    let chosen = match configured {
+        Servers::Listed(ips) => ips.clone(),
+        Servers::Cluster => cluster.map_or_else(Vec::new, |c| c.offered(service, ctx.subnet.cidr)),
+    };
+    if !chosen.is_empty() {
+        chosen
+    } else if service.enabled(&ctx.config.node) {
+        vec![ctx.server_ip]
     } else {
         Vec::new()
     }

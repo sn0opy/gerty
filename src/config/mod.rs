@@ -5,6 +5,7 @@ mod metrics;
 mod node;
 mod notifications;
 mod reservations;
+mod servers;
 mod shared;
 mod upstream;
 mod validate;
@@ -22,6 +23,7 @@ pub use metrics::MetricsConfig;
 pub use node::{NodeConfig, Role};
 pub use notifications::{EventKind, NotificationsConfig, NtfyConfig, PushoverConfig};
 pub use reservations::{Reservation, Reservations};
+pub use servers::Servers;
 pub use shared::{DhcpConfig, DnsConfig, Meta, NtpConfig, SharedConfig, Subnet};
 pub use upstream::{DNS_PORT, Forward, Host, Upstream, UpstreamStrategy};
 

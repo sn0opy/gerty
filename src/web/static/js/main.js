@@ -9,7 +9,7 @@ import { nodeDirty } from "./node.js";
 import { notifications } from "./notifications.js";
 import { loadQueries } from "./queries.js";
 import { loadReservations, renderEditor } from "./reservations.js";
-import { settings } from "./settings.js";
+import { refreshServers, settings } from "./settings.js";
 import { loadStatus } from "./status.js";
 import { debounce } from "./util.js";
 
@@ -21,7 +21,7 @@ const tabs = {
   filters: { open: () => Promise.all([filters.loaded || filters.load(), loadListStatus()]), refresh: loadListStatus },
   notifications: { open: () => notifications.loaded || notifications.load() },
   cluster: { open: loadCluster, status: renderNodes },
-  settings: { open: () => settings.loaded || settings.load() },
+  settings: { open: () => settings.loaded || settings.load(), refresh: refreshServers },
   time: {},
 };
 

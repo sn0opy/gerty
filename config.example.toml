@@ -57,9 +57,11 @@ cidr = "192.168.1.0/24"
 pool_start = "192.168.1.100"
 pool_end = "192.168.1.199"
 routers = ["192.168.1.1"]
-# List both nodes so clients keep working when one of them is down.
-dns_servers = ["192.168.1.2", "192.168.1.3"]
-ntp_servers = ["192.168.1.2", "192.168.1.3"]
+# "cluster" offers every node that serves DNS or NTP in this subnet on port 53 or 123,
+# so clients keep working when one of them is down. A list offers those addresses;
+# [] offers the node that answers.
+dns_servers = "cluster"
+ntp_servers = "cluster"
 
 [[dhcp.reservations]]
 mac = "aa:bb:cc:dd:ee:01"

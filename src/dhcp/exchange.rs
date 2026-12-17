@@ -292,6 +292,7 @@ impl<'a> Exchange<'a> {
             config: &self.config,
             subnet: self.subnet(),
             server_ip: self.server_ip,
+            ha: &self.state.ha,
         }
     }
 

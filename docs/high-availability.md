@@ -1,6 +1,6 @@
 # High availability
 
-Several nodes share leases and config. One serves DHCP, the others stand by. DNS and NTP run on every node, so list all nodes in `dns_servers`/`ntp_servers`.
+Several nodes share leases and config. One serves DHCP, the others stand by. DNS and NTP run on every node, so set `dns_servers`/`ntp_servers` to `"cluster"`: clients then get every node that serves them in their subnet, as the node answering DHCP sees the cluster, and pick up changes when they renew.
 
 ```
        primary (dhcp1)                       standby (dhcp2)

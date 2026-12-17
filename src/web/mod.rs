@@ -87,6 +87,7 @@ fn admin_routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
             "/api/settings",
             get(api::settings::show).put(api::settings::replace),
         )
+        .route("/api/dhcp/servers", get(api::dhcp::servers))
         .route("/api/node", get(api::node::show).put(api::node::replace))
         .route("/api/node/pin", post(api::node::pin))
         .route("/api/dns/stats", get(api::dns::stats))

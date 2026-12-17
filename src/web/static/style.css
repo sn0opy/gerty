@@ -280,6 +280,34 @@ label.check { display: inline-flex; align-items: center; gap: 8px; }
 .chip button { background: none; border: none; color: var(--muted); padding: 0 2px; line-height: 1; }
 .chip button:hover { color: var(--bad); }
 
+.field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.field-head .label { font-size: 12px; color: var(--muted); }
+select.mode {
+  padding: 0 16px 0 4px;
+  border: none;
+  background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 7px center / 4px 4px no-repeat,
+    linear-gradient(135deg, currentColor 50%, transparent 50%) right 3px center / 4px 4px no-repeat;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  appearance: none;
+}
+.list-input.derived { align-items: center; background: #fff; border-style: dashed; cursor: default; }
+.list-input.derived .chip { padding-right: 8px; background: var(--accent-soft); border-color: transparent; }
+.list-input.derived .placeholder { padding: 3px 4px; color: var(--muted); font-size: 13px; }
+.list-input.derived .placeholder .mono { color: var(--fg); font-size: 12px; }
+.field.fallback .list-input { border-color: var(--warn); }
+.field small.warn { color: var(--warn); }
+.why { margin-left: auto; }
+.why summary { padding: 2px 6px; border-radius: 2px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.why summary:hover, .why[open] summary { color: var(--accent); background: var(--soft); }
+.why .pop { right: -7px; width: max-content; max-width: 420px; margin-top: 8px; padding: 10px 12px; }
+.pop h3 { margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.pop td { padding: 5px 8px; font-size: 12px; border-bottom: 1px solid var(--soft); }
+.pop tr:last-child td { border-bottom: none; }
+.pop td:last-child { color: var(--muted); }
+.pop tr.offered td:last-child { color: var(--ok); }
+
 .subcard { display: flex; flex-direction: column; gap: 18px; padding: 20px 0; border-top: 1px solid var(--border); }
 .subcard:last-child { border-bottom: 1px solid var(--border); }
 .subcard-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

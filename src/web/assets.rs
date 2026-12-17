@@ -24,6 +24,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("pages.js", include_str!("static/js/pages.js")),
     ("queries.js", include_str!("static/js/queries.js")),
     ("reservations.js", include_str!("static/js/reservations.js")),
+    ("servers.js", include_str!("static/js/servers.js")),
     ("settings.js", include_str!("static/js/settings.js")),
     ("sort.js", include_str!("static/js/sort.js")),
     ("status.js", include_str!("static/js/status.js")),

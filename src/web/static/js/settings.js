@@ -2,7 +2,8 @@ import { $, el } from "./dom.js";
 import { api, run, toast } from "./api.js";
 import { Editor } from "./editor.js";
 import { button, compactGrid, field, grid, panel, rowsPanel } from "./form.js";
-import { ipToInt, randomHex } from "./util.js";
+import { ServersPreview, serversField } from "./servers.js";
+import { debounce, ipToInt, randomHex } from "./util.js";
 import * as valid from "./validate.js";
 
 const TOKEN_BYTES = 32;
@@ -12,6 +13,8 @@ const STRATEGIES = [
   ["in_order", "First in the list"],
   ["parallel", "All at once, first answer wins"],
 ];
+
+let previews = [];
 
 export const settings = new Editor($("#tab-settings"), "/api/settings", (model, form) => [
   panel("network", "DHCP", [], grid(
@@ -35,6 +38,10 @@ export const settings = new Editor($("#tab-settings"), "/api/settings", (model, 
   )),
   metricsPanel(model.metrics, form),
 ]);
+
+export function refreshServers() {
+  return Promise.all(previews.map((preview) => preview.load()));
+}
 
 function metricsPanel(metrics, form) {
   metrics.token = metrics.token_set ? "" : randomHex(TOKEN_BYTES);
@@ -77,6 +84,7 @@ function newSubnet() {
 }
 
 function subnetsPanel(model, form) {
+  previews = [];
   const list = el("div", { class: "stack" });
   const empty = el("p", { class: "hint" }, "No subnets yet. DHCP stays idle until one is added.");
   const add = form.rows({
@@ -102,23 +110,31 @@ function subnetEditor(model, form, subnet, remove) {
     refreshHead();
   };
   const orNull = (v) => (v === "" || v == null ? null : v);
+  const preview = new ServersPreview(subnet);
+  previews.push(preview);
+  const reloadPreview = debounce(() => run(() => preview.load()), 300);
+  const setCidr = (v) => {
+    bind("cidr")(v);
+    reloadPreview();
+  };
 
   const node = el(
     "div",
     { class: "subcard" },
     el("div", { class: "subcard-head" }, title, info, button("trash-2", "Remove", { class: "danger", onclick: remove })),
     compactGrid(
-      field("Network", form.text({ value: subnet.cidr, required: true, validate: valid.isNetwork, placeholder: "192.168.1.0/24", set: bind("cidr") })),
+      field("Network", form.text({ value: subnet.cidr, required: true, validate: valid.isNetwork, placeholder: "192.168.1.0/24", set: setCidr })),
       field("Pool start", form.text({ value: subnet.pool_start, required: true, validate: valid.isIpv4, placeholder: "192.168.1.100", set: bind("pool_start") })),
       field("Pool end", form.text({ value: subnet.pool_end, required: true, validate: valid.isIpv4, placeholder: "192.168.1.199", set: bind("pool_end") })),
-      field("Routers", form.list({ values: subnet.routers, validate: valid.isIpv4, placeholder: "none", set: bind("routers") }), "Empty: no default gateway."),
-      field("DNS servers", form.list({ values: subnet.dns_servers, validate: valid.isIpv4, placeholder: "answering node", set: bind("dns_servers") }), "Empty: the node that answers."),
-      field("NTP servers", form.list({ values: subnet.ntp_servers, validate: valid.isIpv4, placeholder: "answering node", set: bind("ntp_servers") }), "Empty: the node that answers."),
-      field("Domain", form.text({ value: subnet.domain, validate: valid.isDomain, placeholder: model.dns.domain, set: bind("domain", orNull) }), "Empty: the DNS domain."),
       field("Lease time", form.duration({ value: subnet.lease_secs, optional: true, placeholder: "default", set: bind("lease_secs", orNull) }), "Empty: the default lease time."),
+      field("Routers", form.list({ values: subnet.routers, validate: valid.isIpv4, placeholder: "none", set: bind("routers") }), "Empty: no default gateway."),
+      serversField(form, subnet, "dns_servers", "dns", preview),
+      serversField(form, subnet, "ntp_servers", "ntp", preview),
+      field("Domain", form.text({ value: subnet.domain, validate: valid.isDomain, placeholder: model.dns.domain, set: bind("domain", orNull) }), "Empty: the DNS domain."),
     ),
   );
   refreshHead();
+  run(() => preview.load());
   return node;
 }
 

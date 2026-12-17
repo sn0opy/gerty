@@ -43,6 +43,7 @@ curl -k -u admin:… -X PUT -H 'Content-Type: application/json' \
 | GET | `/api/devices` | every device that ever held a lease |
 | GET/PUT | `/api/settings` | shared config without reservations, filtering and notifications |
 | GET/PUT | `/api/config` | the whole shared config as TOML, without a revision check; password and metrics token come out empty, and stay unchanged if left empty |
+| GET | `/api/dhcp/servers?cidr=` | the DNS and NTP servers clients in a subnet get: the answering node, and every node's addresses with why each is or isn't offered in `"cluster"` mode |
 | GET/PUT | `/api/node` | this node's settings (not synced) |
 | POST | `/api/node/pin` | `{"url": …}`: keep a discovered peer in `peers` |
 | GET/PUT | `/api/notifications` | events and services |

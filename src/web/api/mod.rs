@@ -1,5 +1,6 @@
 pub mod config;
 pub mod devices;
+pub mod dhcp;
 pub mod dns;
 pub mod filtering;
 pub mod leases;

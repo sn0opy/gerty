@@ -78,6 +78,14 @@ pub struct PeerView {
     pub services: ServiceAddrs,
 }
 
+#[derive(Clone, Debug)]
+pub struct KnownNode {
+    pub name: String,
+    pub reachable: bool,
+    pub serving: bool,
+    pub services: ServiceAddrs,
+}
+
 pub struct HaState {
     peers: Mutex<Vec<Peer>>,
     /// Addresses heard of through discovery, callers or other peers, still to be checked.
@@ -220,6 +228,27 @@ impl HaState {
                     .unwrap_or_default(),
             })
             .collect()
+    }
+
+    /// One entry per node that ever answered; where a node is known under several addresses,
+    /// a reachable one wins.
+    pub fn nodes(&self) -> Vec<KnownNode> {
+        let mut nodes: Vec<KnownNode> = Vec::new();
+        for peer in lock(&self.peers).iter() {
+            let Some(info) = &peer.info else { continue };
+            let node = KnownNode {
+                name: info.name.clone(),
+                reachable: peer.reachable,
+                serving: peer.reachable && info.serving,
+                services: info.services.clone(),
+            };
+            match nodes.iter_mut().find(|n| n.name == node.name) {
+                Some(known) if node.reachable && !known.reachable => *known = node,
+                Some(_) => {}
+                None => nodes.push(node),
+            }
+        }
+        nodes
     }
 
     /// Peers that receive incremental lease pushes; the rest catch up with a full sync.
@@ -370,6 +399,17 @@ mod tests {
         assert!(ha.knows_node("dhcp2"));
         ha.record_failure("https://192.168.1.3:8067", "timeout".into());
         assert!(!ha.knows_node("dhcp2"));
+    }
+
+    #[test]
+    fn nodes_prefer_their_reachable_address() {
+        let ha = HaState::new(&[]);
+        ha.add_learned("https://192.168.1.3:8067", info("dhcp2"));
+        ha.add_learned("https://192.168.1.4:8067", info("dhcp2"));
+        ha.record_failure("https://192.168.1.3:8067", "timeout".into());
+        let nodes = ha.nodes();
+        assert_eq!(nodes.len(), 1);
+        assert!(nodes[0].reachable);
     }
 
     #[test]

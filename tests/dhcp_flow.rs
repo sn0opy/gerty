@@ -5,7 +5,7 @@ use std::net::Ipv4Addr;
 use common::*;
 use dhcproto::v4::{DhcpOption, Message, MessageType, OptionCode};
 use dhcproto::{Decodable, Encodable};
-use gerty::config::Reservation;
+use gerty::config::{Reservation, Servers};
 use gerty::dhcp::handle;
 use gerty::leases::LeaseState;
 use ipnet::Ipv4Net;
@@ -29,7 +29,7 @@ fn full_exchange_hands_out_distinct_addresses_with_options() {
         matches!(opts.get(OptionCode::Router), Some(DhcpOption::Router(r)) if r == &[Ipv4Addr::new(192, 168, 1, 1)])
     );
     assert!(
-        matches!(opts.get(OptionCode::NtpServers), Some(DhcpOption::NtpServers(r)) if r.len() == 2)
+        matches!(opts.get(OptionCode::NtpServers), Some(DhcpOption::NtpServers(r)) if r == &[SERVER])
     );
     assert!(
         matches!(opts.get(OptionCode::DomainName), Some(DhcpOption::DomainName(d)) if d == "lan")
@@ -97,6 +97,28 @@ fn new_reservation_moves_client_on_renewal() {
         Ipv4Addr::new(192, 168, 1, 20)
     );
     assert_eq!(state.config().shared.meta.revision, revision + 1);
+}
+
+#[test]
+fn listed_servers_replace_the_cluster() {
+    let state = setup();
+    let listed = vec![Ipv4Addr::new(192, 168, 1, 53), Ipv4Addr::new(1, 1, 1, 1)];
+    state
+        .update_shared(|s| {
+            let subnet = &mut s.dhcp.subnets[0];
+            subnet.dns_servers = Servers::Listed(listed.clone());
+            subnet.ntp_servers = Servers::default();
+            Ok(())
+        })
+        .unwrap();
+    let offer = send(&state, &msg(mac(5), MessageType::Discover, UNSPEC, vec![])).unwrap();
+    let opts = offer.opts();
+    assert!(
+        matches!(opts.get(OptionCode::DomainNameServer), Some(DhcpOption::DomainNameServer(s)) if s == &listed)
+    );
+    assert!(
+        matches!(opts.get(OptionCode::NtpServers), Some(DhcpOption::NtpServers(s)) if s == &[SERVER])
+    );
 }
 
 #[test]

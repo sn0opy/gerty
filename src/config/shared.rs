@@ -9,7 +9,7 @@ use crate::util::now_ms;
 
 use super::{
     AdminConfig, FilteringConfig, Forward, MetricsConfig, NotificationsConfig, Reservations,
-    Upstream, UpstreamStrategy,
+    Servers, Upstream, UpstreamStrategy,
 };
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -118,12 +118,10 @@ pub struct Subnet {
     pub pool_end: Ipv4Addr,
     #[serde(default)]
     pub routers: Vec<Ipv4Addr>,
-    /// Empty: offer the answering node's own address.
     #[serde(default)]
-    pub dns_servers: Vec<Ipv4Addr>,
-    /// Empty: offer the answering node's own address.
+    pub dns_servers: Servers,
     #[serde(default)]
-    pub ntp_servers: Vec<Ipv4Addr>,
+    pub ntp_servers: Servers,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
