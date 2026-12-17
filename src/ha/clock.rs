@@ -47,6 +47,7 @@ mod tests {
             last_error: None,
             in_sync: true,
             clock_offset_ms,
+            services: Default::default(),
         }
     }
 

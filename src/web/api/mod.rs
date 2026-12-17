@@ -15,7 +15,7 @@ use axum::extract::State;
 use serde::Serialize;
 
 use crate::config::{Meta, Role, SharedConfig};
-use crate::ha::{self, PeerView};
+use crate::ha::{self, PeerView, ServiceAddrs};
 use crate::ntp::clock::SyncInfo;
 use crate::ntp::source::SourceView;
 use crate::problems::Problem;
@@ -36,6 +36,7 @@ pub struct Status {
     ntp_sources: Vec<SourceView>,
     problems: Vec<Problem>,
     restart_pending: Vec<&'static str>,
+    services: ServiceAddrs,
 }
 
 #[derive(Serialize)]
@@ -88,5 +89,6 @@ pub async fn status(State(state): State<Arc<AppState>>) -> Json<Status> {
         ntp_sources: state.ntp_sources.get(),
         problems,
         restart_pending: state.started_node.restart_pending(&config.node),
+        services: ServiceAddrs::of_host(&config.node),
     })
 }

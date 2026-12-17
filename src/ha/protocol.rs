@@ -1,9 +1,11 @@
+use std::net::{Ipv4Addr, SocketAddr};
+
 use serde::{Deserialize, Serialize};
 
-use crate::config::{Meta, Role};
+use crate::config::{Meta, NodeConfig, Role};
 use crate::dhcp::wanted_interfaces;
 use crate::state::AppState;
-use crate::util::now_ms;
+use crate::util::{concrete_addrs, host_ipv4s, now_ms};
 
 pub const STATUS_PATH: &str = "/api/peer/status";
 pub const LEASES_PATH: &str = "/api/peer/leases";
@@ -21,6 +23,29 @@ pub struct PeerInfo {
     /// Peers this node can reach.
     pub peers: Vec<String>,
     pub time_ms: u64,
+    #[serde(default)]
+    pub services: ServiceAddrs,
+}
+
+/// Where a node serves DNS and NTP, with wildcards replaced by the addresses they stand for.
+/// Nodes that predate it report none.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ServiceAddrs {
+    pub dns: Vec<SocketAddr>,
+    pub ntp: Vec<SocketAddr>,
+}
+
+impl ServiceAddrs {
+    pub fn of(node: &NodeConfig, wildcard: &[Ipv4Addr]) -> Self {
+        Self {
+            dns: concrete_addrs(&node.dns_listen, wildcard),
+            ntp: concrete_addrs(&node.ntp_listen, wildcard),
+        }
+    }
+
+    pub fn of_host(node: &NodeConfig) -> Self {
+        Self::of(node, &host_ipv4s())
+    }
 }
 
 impl PeerInfo {
@@ -34,6 +59,20 @@ impl PeerInfo {
             config_meta: config.shared.meta.clone(),
             peers: state.ha.reachable_urls(),
             time_ms: now_ms(),
+            services: ServiceAddrs::of_host(&config.node),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn older_peers_report_no_services() {
+        let json = r#"{"name":"dhcp2","role":"standby","serving":false,"dhcp":true,
+            "config_meta":{"revision":1,"updated_at":0},"peers":[],"time_ms":0}"#;
+        let info: PeerInfo = serde_json::from_str(json).unwrap();
+        assert_eq!(info.services, ServiceAddrs::default());
     }
 }

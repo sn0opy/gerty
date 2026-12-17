@@ -34,7 +34,7 @@ curl -k -u admin:… -X PUT -H 'Content-Type: application/json' \
 | Method | Path | |
 |---|---|---|
 | POST | `/api/login`, `/api/logout` | session cookie |
-| GET | `/api/status` | node, HA, peers, NTP, problems |
+| GET | `/api/status` | node, HA, peers, NTP, problems; `services` of this node and each peer: where they serve DNS and NTP |
 | GET | `/api/leases` | active leases; `?all=true` adds expired and released ones |
 | DELETE | `/api/leases/{ip}` | release a lease |
 | POST | `/api/leases/{ip}/reserve` | turn a lease into a reservation |

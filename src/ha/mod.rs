@@ -9,4 +9,4 @@ pub mod sync;
 
 pub use discovery::discovery_loop;
 pub use peers::{HaState, PeerView, peer_url};
-pub use protocol::PeerInfo;
+pub use protocol::{PeerInfo, ServiceAddrs};

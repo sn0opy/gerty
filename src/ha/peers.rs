@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tracing::{info, warn};
 
-use super::PeerInfo;
 use super::failover::{AlivePeer, should_serve};
+use super::{PeerInfo, ServiceAddrs};
 use crate::config::{NodeConfig, Role};
 use crate::util::lock;
 
@@ -75,6 +75,7 @@ pub struct PeerView {
     pub in_sync: bool,
     /// How far the peer's clock is ahead of ours.
     pub clock_offset_ms: Option<i64>,
+    pub services: ServiceAddrs,
 }
 
 pub struct HaState {
@@ -212,6 +213,11 @@ impl HaState {
                 last_error: p.last_error.clone(),
                 in_sync: p.reachable && p.in_sync,
                 clock_offset_ms: p.reachable.then_some(p.clock_offset_ms),
+                services: p
+                    .info
+                    .as_ref()
+                    .map(|i| i.services.clone())
+                    .unwrap_or_default(),
             })
             .collect()
     }
@@ -331,6 +337,7 @@ mod tests {
             config_meta: Meta::default(),
             peers: Vec::new(),
             time_ms: 0,
+            services: ServiceAddrs::default(),
         }
     }
 
