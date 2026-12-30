@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::util::{lock, now_secs};
@@ -50,7 +51,7 @@ impl Outcome {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Serialize, JsonSchema)]
 pub struct Counts {
     pub total: u64,
     pub forwarded: u64,
@@ -203,7 +204,7 @@ pub struct QueryStats {
     totals: [AtomicU64; Outcome::ALL.len()],
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 pub struct HourCounts {
     pub hour: u64,
     pub total: u64,

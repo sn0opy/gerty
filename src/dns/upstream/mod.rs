@@ -15,6 +15,7 @@ use anyhow::{Result, anyhow};
 use futures_util::StreamExt;
 use futures_util::stream::FuturesUnordered;
 use hickory_proto::op::{Message, ResponseCode};
+use schemars::JsonSchema;
 use serde::Serialize;
 use tracing::warn;
 
@@ -49,11 +50,12 @@ enum Transport {
     Https(Https),
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 pub struct UpstreamStatus {
     pub address: String,
     /// Set for upstreams that only serve one domain.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "String")]
     pub domain: Option<String>,
     pub avg_ms: Option<f64>,
     pub answered: u64,

@@ -1,3 +1,4 @@
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// Each node reports what it saw itself.
@@ -25,7 +26,7 @@ impl NotificationsConfig {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum EventKind {
     NewDevice,
@@ -47,13 +48,14 @@ impl EventKind {
     ];
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct NtfyConfig {
     pub enabled: bool,
     pub server: String,
     /// Anyone who knows the topic can read it, so it should be hard to guess.
     pub topic: String,
+    /// Omitted or empty: no token, a saved one is removed.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub token: String,
 }
@@ -69,7 +71,7 @@ impl Default for NtfyConfig {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct PushoverConfig {
     pub enabled: bool,

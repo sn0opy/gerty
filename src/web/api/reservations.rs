@@ -40,7 +40,7 @@ pub async fn upsert(
 
 pub async fn remove(
     State(state): State<Arc<AppState>>,
-    Path(mac): Path<String>,
+    Path(super::MacPath { mac }): Path<super::MacPath>,
 ) -> ApiResult<Json<Revision>> {
     let mac: MacAddr = mac.parse().map_err(ApiError::bad_request)?;
     commit(&state, move |shared| {

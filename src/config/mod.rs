@@ -14,6 +14,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Serialize};
 
 pub use admin::AdminConfig;
@@ -24,12 +25,22 @@ pub use node::{NodeConfig, Role};
 pub use notifications::{EventKind, NotificationsConfig, NtfyConfig, PushoverConfig};
 pub use reservations::{Reservation, Reservations};
 pub use servers::Servers;
-pub use shared::{DhcpConfig, DnsConfig, Meta, NtpConfig, SharedConfig, Subnet};
+pub use shared::{DhcpConfig, DnsConfig, Meta, NtpConfig, SharedConfig, Subnet, cidr_schema};
 pub use upstream::{DNS_PORT, Forward, Host, Upstream, UpstreamStrategy};
+pub use validate::{MAX_BLOCKED_TTL, MAX_UPDATE_HOURS, MIN_LEASE_SECS};
 
 use crate::util::atomic_write;
 
 pub const EXAMPLE: &str = include_str!("../../config.example.toml");
+
+/// `skip_serializing_if = "Option::is_none"` accepts null on input but omits it on output.
+fn omit_none<T: JsonSchema>(generator: &mut SchemaGenerator) -> Schema {
+    if generator.contract().is_serialize() {
+        generator.subschema_for::<T>()
+    } else {
+        generator.subschema_for::<Option<T>>()
+    }
+}
 
 /// `node` stays on this machine; `shared` is replicated to every peer.
 #[derive(Clone, Debug, Serialize, Deserialize)]

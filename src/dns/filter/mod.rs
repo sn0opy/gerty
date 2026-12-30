@@ -8,6 +8,7 @@ pub mod rewrites;
 
 use std::sync::{Arc, Mutex, RwLock};
 
+use schemars::JsonSchema;
 use serde::Serialize;
 use tokio::sync::Notify;
 
@@ -122,7 +123,7 @@ impl FilterEngine {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SourceInfo {
     Allowlist,

@@ -5,6 +5,7 @@ use std::time::Instant;
 use hickory_proto::op::{Message, Query, ResponseCode};
 use hickory_proto::rr::{DNSClass, Name, RData, Record, RecordType};
 use lru::LruCache;
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::util::lock;
@@ -44,7 +45,7 @@ struct Entry {
     size: usize,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, JsonSchema)]
 pub struct CacheStatus {
     pub entries: usize,
     pub used_bytes: usize,

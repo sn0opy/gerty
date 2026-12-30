@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::State;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::{Revision, commit, expect_revision};
@@ -9,7 +10,7 @@ use crate::config::{EventKind, NotificationsConfig, NtfyConfig, PushoverConfig, 
 use crate::state::AppState;
 use crate::web::error::{ApiError, ApiResult};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct NotificationSettings {
     revision: u64,
@@ -38,7 +39,7 @@ impl NotificationSettings {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 pub struct TestResult {
     service: &'static str,
     error: Option<String>,

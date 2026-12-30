@@ -1,18 +1,25 @@
 use std::fmt;
 use std::net::Ipv4Addr;
 
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::value::SeqAccessDeserializer;
 use serde::de::{self, SeqAccess, Unexpected, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 const CLUSTER: &str = "cluster";
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
+#[schemars(untagged)]
 pub enum Servers {
     /// In this order; none means the answering node itself.
     Listed(Vec<Ipv4Addr>),
     /// Every node that serves it in the subnet, as the answering node sees the cluster.
+    #[schemars(schema_with = "cluster_schema")]
     Cluster,
+}
+
+fn cluster_schema(_: &mut SchemaGenerator) -> Schema {
+    json_schema!({"type": "string", "const": CLUSTER})
 }
 
 impl Default for Servers {

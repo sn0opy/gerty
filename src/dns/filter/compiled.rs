@@ -1,5 +1,6 @@
 use std::io::BufRead;
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::domain_set::{DomainSet, DomainSetBuilder};
@@ -37,7 +38,7 @@ fn domain_set(entries: &[String]) -> DomainSet {
     builder.build()
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ListCounts {
     pub rules: usize,
     pub unsupported: usize,

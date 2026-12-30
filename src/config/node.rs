@@ -2,6 +2,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 
 use anyhow::{Result, ensure};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::util::system_hostname;
@@ -13,7 +14,7 @@ const MAX_NAME_LEN: usize = 64;
 /// Linux allows 15 bytes plus the terminating zero.
 const MAX_INTERFACE_NAME_LEN: usize = 15;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Role {
     Primary,

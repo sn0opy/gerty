@@ -1,0 +1,28 @@
+name: OpenAPI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check public route registration
+        run: |
+          if git grep -nE '"/api(/|")' -- src/web/mod.rs; then
+            echo "::error::Register public API paths in src/web/openapi/routes.rs so Axum and Aide see the same handlers."
+            exit 1
+          fi
+      - name: Check the committed specification and exercise the Axum router
+        run: cargo test --locked --lib web::openapi
+      - name: Validate OpenAPI 3.1
+        run: npx --yes @redocly/cli@2.99.0 lint --extends=spec docs/openapi.json

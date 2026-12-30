@@ -6,6 +6,7 @@ use axum::extract::{ConnectInfo, State};
 use axum::http::header::SET_COOKIE;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::credentials::authenticate;
@@ -14,7 +15,7 @@ use crate::state::AppState;
 use crate::util::now_secs;
 use crate::web::assets;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 pub struct Login {
     user: String,
     password: String,

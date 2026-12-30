@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::util::lock;
@@ -8,7 +9,7 @@ use crate::util::lock;
 #[derive(Default)]
 pub struct Problems(Mutex<BTreeMap<String, String>>);
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 pub struct Problem {
     pub source: String,
     pub message: String,

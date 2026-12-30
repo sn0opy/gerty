@@ -1,5 +1,6 @@
 use std::net::{Ipv4Addr, SocketAddr};
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{Meta, NodeConfig, Role};
@@ -30,7 +31,7 @@ pub struct PeerInfo {
 
 /// Where a node serves DNS and NTP, with wildcards replaced by the addresses they stand for.
 /// Nodes that predate it report none.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct ServiceAddrs {
     pub dns: Vec<SocketAddr>,
     pub ntp: Vec<SocketAddr>,

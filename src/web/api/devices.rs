@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::{Path, State};
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::inventory::{Device, VendorStatus};
@@ -11,14 +12,14 @@ use crate::state::AppState;
 use crate::util::now_secs;
 use crate::web::error::{ApiError, ApiResult};
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 pub struct DeviceList {
     now: u64,
     devices: Vec<DeviceView>,
     vendors: VendorStatus,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 struct DeviceView {
     #[serde(flatten)]
     device: Device,
@@ -29,7 +30,7 @@ struct DeviceView {
     reserved: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, JsonSchema)]
 pub struct Removed {
     removed: MacAddr,
 }
@@ -66,7 +67,7 @@ pub async fn list(State(state): State<Arc<AppState>>) -> Json<DeviceList> {
 
 pub async fn remove(
     State(state): State<Arc<AppState>>,
-    Path(mac): Path<String>,
+    Path(super::MacPath { mac }): Path<super::MacPath>,
 ) -> ApiResult<Json<Removed>> {
     let mac: MacAddr = mac.parse().map_err(ApiError::bad_request)?;
     if !state.inventory.contains(mac) {

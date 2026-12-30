@@ -6,6 +6,7 @@ mod clients;
 mod error;
 mod listener;
 mod metrics;
+mod openapi;
 mod peer;
 
 use std::net::SocketAddr;
@@ -15,7 +16,7 @@ use anyhow::{Context, Result};
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::{delete, get, post};
+use axum::routing::{get, post};
 use axum::serve::ListenerExt;
 use tokio::net::TcpListener;
 use tokio_rustls::rustls::ServerConfig;
@@ -73,42 +74,7 @@ fn admin_routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .fold(Router::new(), |router, page| {
             router.route(page, get(assets::index))
         })
-        .route("/api/status", get(api::status))
-        .route("/api/leases", get(api::leases::list))
-        .route("/api/leases/{ip}", delete(api::leases::release))
-        .route("/api/leases/{ip}/reserve", post(api::leases::reserve))
-        .route("/api/devices", get(api::devices::list))
-        .route("/api/devices/{mac}", delete(api::devices::remove))
-        .route(
-            "/api/reservations",
-            get(api::reservations::list).put(api::reservations::upsert),
-        )
-        .route("/api/reservations/{mac}", delete(api::reservations::remove))
-        .route(
-            "/api/settings",
-            get(api::settings::show).put(api::settings::replace),
-        )
-        .route("/api/dhcp/servers", get(api::dhcp::servers))
-        .route("/api/node", get(api::node::show).put(api::node::replace))
-        .route("/api/node/pin", post(api::node::pin))
-        .route("/api/dns/stats", get(api::dns::stats))
-        .route("/api/dns/check", get(api::dns::check))
-        .route(
-            "/api/filtering",
-            get(api::filtering::show).put(api::filtering::replace),
-        )
-        .route("/api/filtering/status", get(api::filtering::status))
-        .route("/api/filtering/protection", post(api::filtering::protect))
-        .route("/api/filtering/refresh", post(api::filtering::refresh))
-        .route(
-            "/api/notifications",
-            get(api::notifications::show).put(api::notifications::replace),
-        )
-        .route("/api/notifications/test", post(api::notifications::test))
-        .route(
-            "/api/config",
-            get(api::config::show).put(api::config::replace),
-        )
+        .merge(openapi::admin())
         .route_layer(from_fn_with_state(state, auth::admin))
         .route_layer(from_fn(browser::same_origin))
 }
@@ -123,8 +89,7 @@ fn metrics_routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
 fn public_routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/login", get(auth::login::page))
-        .route("/api/login", post(auth::login::login))
-        .route("/api/logout", post(auth::login::logout))
+        .merge(openapi::sessions())
         .route("/js/{name}", get(assets::script))
         .route("/style.css", get(assets::stylesheet))
         .route("/favicon.svg", get(assets::favicon))
